@@ -6,8 +6,9 @@
 //! embedded there under `c2pa:manifest` as Base64 (the values are JSON strings);
 //! a remote manifest URI is stored under `c2pa:manifest.uri`.
 //!
-//! Only one `c2pa:manifest` key shall be present; more than one is rejected with
-//! `manifest.safetensors.multipleManifests`. The hard binding excludes the
+//! Only one `c2pa:manifest` key shall be present; if more than one is
+//! encountered the asset is treated as if no manifests were located (C2PA 2.5;
+//! no status code is defined, see [`Error::is_no_manifest_located`]). The hard binding excludes the
 //! Base64 value bytes only — see [`crate::binding`].
 //!
 //! Each tensor's `data_offsets` are relative to the start of the data block, so
@@ -499,8 +500,19 @@ pub(crate) mod tests {
         for result in [read_store(&file).err(), store_value_span(&file).err()] {
             let err = result.expect("a duplicate key must be rejected");
             assert!(matches!(err, Error::MultipleManifests(Format::SafeTensors)));
-            assert_eq!(err.code(), Some("manifest.safetensors.multipleManifests"));
+            assert_eq!(err.code(), None);
+            assert!(err.is_no_manifest_located());
         }
+    }
+
+    #[test]
+    fn verify_treats_a_duplicate_key_as_no_manifest_located() {
+        let header = r#"{"__metadata__":{"c2pa:manifest":"aGk=","c2pa:manifest":"aGk="},"t":{"dtype":"F32","shape":[2],"data_offsets":[0,8]}}"#;
+        let mut file = (header.len() as u64).to_le_bytes().to_vec();
+        file.extend_from_slice(header.as_bytes());
+        file.extend_from_slice(&[0u8; 8]);
+        let report = crate::format::verify(&file).expect("not an error under 2.5");
+        assert!(!report.has_embedded_manifest);
     }
 
     /// Two differently-escaped JSON keys that decode to the same string must

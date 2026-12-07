@@ -16,8 +16,11 @@ pub enum Error {
     MalformedReference(String),
     /// More than one `c2pa:manifest` entry was present.
     ///
-    /// Only one shall be present per file. The specification assigns a distinct
-    /// failure code per format; see [`Error::code`].
+    /// Only one shall be present per file. For ONNX and SafeTensors the
+    /// specification (2.5) says the asset is then treated as if no manifests
+    /// were located and assigns no failure code; see
+    /// [`Error::is_no_manifest_located`]. GGUF is a crate extension with no
+    /// specified handling.
     MultipleManifests(Format),
     /// The exclusion ranges are malformed: out of order, overlapping, extending
     /// past the end of the file, or not matching the located manifest value.
@@ -35,6 +38,21 @@ pub enum Error {
 }
 
 impl Error {
+    /// Whether the specification treats this condition as "no manifests were
+    /// located".
+    ///
+    /// True for [`Error::NotFound`], and for [`Error::MultipleManifests`] on
+    /// ONNX and SafeTensors, where C2PA 2.5 says "If more than one such entry
+    /// is encountered, the asset shall be treated as if no manifests were
+    /// located." No validation status code is defined for that case. GGUF is
+    /// an extension beyond 2.5, so its duplicate-key condition stays an error.
+    pub fn is_no_manifest_located(&self) -> bool {
+        matches!(
+            self,
+            Self::NotFound | Self::MultipleManifests(Format::Onnx | Format::SafeTensors)
+        )
+    }
+
     /// The registered C2PA validation status code for this error, or `None`
     /// when the condition carries no status code.
     ///
@@ -42,12 +60,10 @@ impl Error {
     /// outcomes and return `None`.
     pub fn code(&self) -> Option<&'static str> {
         Some(match self {
-            Self::MultipleManifests(Format::Onnx) => "manifest.onnx.multipleManifests",
-            Self::MultipleManifests(Format::SafeTensors) => {
-                "manifest.safetensors.multipleManifests"
-            }
-            // GGUF embedding is a crate extension with no specified codes.
-            Self::MultipleManifests(Format::Gguf) => return None,
+            // 2.5 defines no status code for duplicate manifest entries: the
+            // asset is treated as if no manifests were located. GGUF is a
+            // crate extension with no specified codes.
+            Self::MultipleManifests(_) => return None,
             Self::MalformedExclusion(_) => "assertion.dataHash.malformed",
             Self::HashMismatch => "assertion.dataHash.mismatch",
             Self::UnsupportedAlgorithm(_) => "algorithm.unsupported",
@@ -128,18 +144,17 @@ mod tests {
     }
 
     #[test]
-    fn multiplicity_codes_are_per_format_and_as_registered() {
-        assert_eq!(
-            Error::MultipleManifests(Format::Onnx).code(),
-            Some("manifest.onnx.multipleManifests")
-        );
-        assert_eq!(
-            Error::MultipleManifests(Format::SafeTensors).code(),
-            Some("manifest.safetensors.multipleManifests")
-        );
-        // GGUF is not a specified container, so inventing a code for it would be
-        // inventing specification.
-        assert_eq!(Error::MultipleManifests(Format::Gguf).code(), None);
+    fn duplicate_entries_carry_no_code_and_count_as_no_manifest_located() {
+        // C2PA 2.5 registers no multipleManifests code for any container.
+        for f in [Format::Onnx, Format::SafeTensors, Format::Gguf] {
+            assert_eq!(Error::MultipleManifests(f).code(), None);
+        }
+        assert!(Error::MultipleManifests(Format::Onnx).is_no_manifest_located());
+        assert!(Error::MultipleManifests(Format::SafeTensors).is_no_manifest_located());
+        assert!(Error::NotFound.is_no_manifest_located());
+        // GGUF is not a specified container: no specified handling.
+        assert!(!Error::MultipleManifests(Format::Gguf).is_no_manifest_located());
+        assert!(!Error::HashMismatch.is_no_manifest_located());
     }
 
     #[test]
@@ -149,9 +164,7 @@ mod tests {
                 assert!(
                     matches!(
                         code,
-                        "manifest.onnx.multipleManifests"
-                            | "manifest.safetensors.multipleManifests"
-                            | "assertion.dataHash.malformed"
+                        "assertion.dataHash.malformed"
                             | "assertion.dataHash.mismatch"
                             | "algorithm.unsupported"
                     ),

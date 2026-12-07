@@ -6,8 +6,9 @@
 //! `metadata_props` entry under `c2pa:manifest` as Base64 (the values are
 //! protobuf strings); a remote manifest URI is stored under `c2pa:manifest.uri`.
 //!
-//! Only one `c2pa:manifest` entry shall be present; more than one is rejected
-//! with `manifest.onnx.multipleManifests`. The hard binding excludes the Base64
+//! Only one `c2pa:manifest` entry shall be present; if more than one is
+//! encountered the asset is treated as if no manifests were located (C2PA 2.5;
+//! no status code is defined, see [`Error::is_no_manifest_located`]). The hard binding excludes the Base64
 //! value bytes only — see [`crate::binding`].
 //!
 //! Embedding rewrites only the top-level field stream — every other field
@@ -370,8 +371,17 @@ pub(crate) mod tests {
         for result in [read_store(&model).err(), store_value_span(&model).err()] {
             let err = result.expect("a second entry must be rejected");
             assert!(matches!(err, Error::MultipleManifests(Format::Onnx)));
-            assert_eq!(err.code(), Some("manifest.onnx.multipleManifests"));
+            assert_eq!(err.code(), None);
+            assert!(err.is_no_manifest_located());
         }
+    }
+
+    #[test]
+    fn verify_treats_a_duplicate_entry_as_no_manifest_located() {
+        let mut model = embed(&sample_onnx(), &ManifestSource::embedded(vec![1])).unwrap();
+        model.extend_from_slice(&encode_entry(STORE_KEY, b"aGk="));
+        let report = crate::format::verify(&model).expect("not an error under 2.5");
+        assert!(!report.has_embedded_manifest);
     }
 
     #[test]

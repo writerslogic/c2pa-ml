@@ -1,15 +1,15 @@
 //! The C2PA asset type values for AI/ML assets, from Table 11 ("Asset type
 //! values") of the [C2PA Technical Specification].
 //!
-//! The core specification defines no dedicated *embedding* method for model
-//! container formats; instead a C2PA Manifest embedded in a model uses the
-//! [asset type assertion] (`c2pa.asset-type`) to declare what the asset is. This
+//! C2PA 2.5 defines *embedding* methods for ONNX and SafeTensors (see the crate
+//! docs) but not for other model containers; a C2PA Manifest embedded in a model
+//! uses the [asset type assertion] (`c2pa.asset-type`) to declare what the asset is. This
 //! module exposes the canonical `c2pa.types.model.*` strings so a claim
 //! generator can populate that assertion consistently with how this crate
 //! embedded the manifest.
 //!
-//! [C2PA Technical Specification]: https://spec.c2pa.org/specifications/specifications/2.4/specs/C2PA_Specification.html
-//! [asset type assertion]: https://spec.c2pa.org/specifications/specifications/2.4/specs/C2PA_Specification.html#_asset_type
+//! [C2PA Technical Specification]: https://spec.c2pa.org/specifications/specifications/2.5/specs/C2PA_Specification.html
+//! [asset type assertion]: https://spec.c2pa.org/specifications/specifications/2.5/specs/C2PA_Specification.html#_asset_type
 
 /// A C2PA model asset type (a value of the asset type assertion's `type` field).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
