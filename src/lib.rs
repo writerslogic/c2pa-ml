@@ -33,15 +33,16 @@
 //!
 //! # Asset type
 //!
-//! The C2PA core specification defines no dedicated embedding method for model
-//! containers; a manifest embedded in a model declares what the asset is with
-//! the asset type assertion. [`Format::model_type`] and [`asset_type::ModelType`]
+//! C2PA 2.5 specifies embedding for ONNX and SafeTensors but not for GGUF
+//! (GGUF support, and the `c2pa:manifest.uri` key, are extensions of this
+//! crate). A manifest embedded in a model declares what the asset is with the
+//! asset type assertion. [`Format::model_type`] and [`asset_type::ModelType`]
 //! provide the canonical `c2pa.types.model.*` strings for that assertion.
 //!
 //! # Scope
 //!
 //! This crate implements embedding, extraction, and the `c2pa.hash.data` hard
-//! binding (see [`binding`]) for all three formats. Manifest construction,
+//! binding (see [`binding`]) for ONNX and SafeTensors (none is specified for GGUF). Manifest construction,
 //! signing, soft binding, and trust validation are out of scope; use the
 //! [official C2PA SDK](https://crates.io/crates/c2pa) to build and sign
 //! manifests.

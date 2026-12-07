@@ -128,7 +128,7 @@ pub fn verify(data: &[u8]) -> Result<Report, Error> {
     let format = detect(data)?;
     let has_embedded_manifest = match read_manifest(data) {
         Ok(_) => true,
-        Err(Error::NotFound) => false,
+        Err(ref e) if e.is_no_manifest_located() => false,
         Err(e) => return Err(e),
     };
     let has_remote_uri = read_manifest_uri(data)?.is_some();

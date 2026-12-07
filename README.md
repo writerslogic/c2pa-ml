@@ -1,8 +1,25 @@
-### c2pa-ml
+<!-- repo-header:start -->
+<img src="https://github.com/writerslogic.png?size=160" alt="c2pa-ml logo" width="120" align="left">
 
-C2PA manifest embedding for AI/ML model container formats: GGUF, SafeTensors, and ONNX.
+<h1>c2pa-ml</h1>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/writerslogic/c2pa-ml/ci.yml?branch=main&label=CI)](https://github.com/writerslogic/c2pa-ml/actions/workflows/ci.yml) [![crates.io](https://img.shields.io/crates/v/c2pa-ml.svg)](https://crates.io/crates/c2pa-ml) [![License](https://img.shields.io/crates/l/c2pa-ml.svg)](#license)
+<p><strong>Project documentation and resources for C2PA ML.</strong></p>
+
+<br clear="left">
+
+[![CI](https://img.shields.io/github/actions/workflow/status/writerslogic/c2pa-ml/ci.yml?style=flat-square&labelColor=20232a&branch=main&label=CI)](https://github.com/writerslogic/c2pa-ml/actions/workflows/ci.yml) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14413/badge)](https://www.bestpractices.dev/projects/14413) [![License](https://img.shields.io/github/license/writerslogic/c2pa-ml?style=flat-square&labelColor=20232a&color=007ec6&label=license)](https://github.com/writerslogic/c2pa-ml/blob/main/LICENSE-APACHE) [![Code of Conduct](https://img.shields.io/badge/code%20of%20conduct-Contributor%20Covenant%202.1-6a4c93?style=flat-square&labelColor=20232a)](https://github.com/writerslogic/c2pa-ml/blob/main/CODE_OF_CONDUCT.md) [![C2PA](https://img.shields.io/badge/standard-C2PA%20related-6a4c93?style=flat-square&labelColor=20232a)](https://c2pa.org/) [![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-Sponsor-EA4AAA?style=flat-square&labelColor=20232a)](https://github.com/sponsors/dcondrey)
+[![C2PA 2.5 | Compliant](https://img.shields.io/badge/C2PA_2.5-Compliant-2ea44f?style=flat-square)](https://spec.c2pa.org/specifications/specifications/2.5/specs/C2PA_Specification.html)
+<!-- repo-header:end -->
+
+<h1 align="center">c2pa-ml</h1>
+  <p align="center">C2PA manifest embedding for AI/ML model container formats: GGUF, SafeTensors, and ONNX</p>
+</p>
+
+<p align="center">
+  <a href="https://crates.io/crates/c2pa-ml"><img src="https://img.shields.io/crates/v/c2pa-ml.svg?style=flat-square&labelColor=20232a&color=007ec6" alt="crates.io"></a>
+  <a href="https://docs.rs/c2pa-ml"><img src="https://img.shields.io/docsrs/c2pa-ml?style=flat-square&labelColor=20232a&color=007ec6" alt="docs.rs"></a>
+  <a href="#license"><img src="https://img.shields.io/crates/l/c2pa-ml.svg?style=flat-square&labelColor=20232a&color=007ec6" alt="License"></a>
+</p>
 
 ## Overview
 
@@ -14,13 +31,13 @@ Associates a C2PA Manifest Store with an AI/ML model by writing it into the mode
 | **SafeTensors** | JSON header `__metadata__` | `c2pa:manifest` as Base64 | yes |
 | **GGUF** (llama.cpp) | typed key/value metadata | `c2pa:manifest` as a `UINT8` array (raw bytes) | **no** |
 
-ONNX and SafeTensors each have a normative clause in the [C2PA Technical Specification](https://spec.c2pa.org/specifications/specifications/2.4/specs/C2PA_Specification.html), including the `c2pa:manifest` key, the hard binding, and a per-format `multipleManifests` failure code. This crate implements them as written.
+ONNX ([embedding](https://spec.c2pa.org/specifications/specifications/2.5/specs/C2PA_Specification.html#_embedding_manifests_into_onnx)) and SafeTensors ([embedding](https://spec.c2pa.org/specifications/specifications/2.5/specs/C2PA_Specification.html#_embedding_manifests_into_safetensors)) each have a normative clause in the [C2PA Technical Specification 2.5](https://spec.c2pa.org/specifications/specifications/2.5/specs/C2PA_Specification.html), including the `c2pa:manifest` key and the hard binding (a `c2pa.hash.data` assertion with a single exclusion over the Base64 value bytes). If more than one `c2pa:manifest` entry is present, the specification says the asset is treated as if no manifests were located; it defines no status code for that case, so `Error::code` returns `None` and `Error::is_no_manifest_located` is true. This crate implements them as written.
 
-**GGUF has no specified embedding method.** It is supported here as a crate extension, following the same shape so a dispatcher can treat all three alike — but there is no specified exclusion range for it, so [`binding::manifest_exclusion`](https://docs.rs/c2pa-ml) declines to invent one and returns `UnknownFormat`. Embedding and reading work; only the hard binding is unavailable.
+**GGUF is an extension beyond C2PA 2.5, which specifies no embedding method for it.** It is supported here as a crate extension, following the same shape so a dispatcher can treat all three alike — but there is no specified exclusion range for it, so [`binding::manifest_exclusion`](https://docs.rs/c2pa-ml) declines to invent one and returns `UnknownFormat`. Embedding and reading work; only the hard binding is unavailable.
 
-A remote (or side-car) manifest can instead be referenced by URI under `c2pa:manifest.uri`, or both an embedded store and a URI can be written together. The specification defines no remote-URI key for these formats, so that too is a crate extension, namespaced to match.
+A remote (or side-car) manifest can instead be referenced by URI under `c2pa:manifest.uri`, or both an embedded store and a URI can be written together. C2PA 2.5 defines no remote-URI key for these formats, so `c2pa:manifest.uri` too is a crate extension, namespaced to match.
 
-A manifest embedded in a model should also declare what the asset is with the [asset type assertion](https://spec.c2pa.org/specifications/specifications/2.4/specs/C2PA_Specification.html#_asset_type); this crate provides the canonical `c2pa.types.model.*` strings for that.
+A manifest embedded in a model should also declare what the asset is with the [asset type assertion](https://spec.c2pa.org/specifications/specifications/2.5/specs/C2PA_Specification.html#_asset_type); this crate provides the canonical `c2pa.types.model.*` strings for that.
 
 Zero dependencies on native targets; the WebAssembly/npm build uses only `wasm-bindgen`.
 
@@ -128,7 +145,7 @@ fmt = c2pa_ml.detect_format(model)             # "GGUF" | "SafeTensors" | "ONNX"
 
 ## Scope
 
-This crate implements embedding and extraction only. Manifest construction, signing, and content (hard/soft) binding are out of scope; use the [official C2PA SDK](https://crates.io/crates/c2pa) to build and sign manifests. The `c2pa.hash.data` assertion should exclude the metadata region carrying the Manifest Store.
+This crate implements embedding and extraction only. Manifest construction, signing, and soft binding are out of scope; use the [official C2PA SDK](https://crates.io/crates/c2pa) to build and sign manifests. The `binding` module computes and verifies the `c2pa.hash.data` hard binding for ONNX and SafeTensors: per C2PA 2.5 a single exclusion range covers only the Base64-encoded value bytes of the `c2pa:manifest` entry, not the whole metadata region.
 
 ## Related Crates
 
